@@ -1,0 +1,47 @@
+const line = require('@line/bot-sdk');
+const express = require('express');
+
+const config = {
+  channelAccessToken: '你的_ACCESS_TOKEN',
+  channelSecret: '你的_CHANNEL_SECRET'
+};
+
+const client = new line.Client(config);
+const app = express();
+
+// 接收 LINE Webhook 的進入點
+app.post('/callback', line.middleware(config), (req, res) => {
+  Promise.all(req.body.events.map(handleEvent))
+    .then((result) => res.json(result))
+    .catch((err) => {
+      console.error(err);
+      res.status(500).end();
+    });
+});
+
+function handleEvent(event) {
+  if (event.type !== 'message' || event.message.type !== 'text') {
+    return Promise.resolve(null);
+  }
+
+  // 簡易邏輯：如果使用者說「抽籤」，就回傳一張日本籤
+  if (event.message.text === '抽籤') {
+    const fortunes = ['大吉：職場如魚得水', '中吉：課業穩步前進', '末吉：愛情需耐心等待'];
+    const result = fortunes[Math.floor(Math.random() * fortunes.length)];
+    
+    return client.replyMessage(event.replyToken, {
+      type: 'text',
+      text: `【神明給您的啟示】\n\n${result}`
+    });
+  }
+
+  return client.replyMessage(event.replyToken, {
+    type: 'text',
+    text: '歡迎來到數位神社，請輸入「抽籤」來獲得指引。'
+  });
+}
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
